@@ -28,6 +28,40 @@ FastAPI backend that ingests INE indicators, stores historical values, generates
    uvicorn app.main:app --reload
    ```
 
+## Containerized workflow
+
+The repo ships with a Dockerfile and `docker-compose.yml` so you can run the stack without touching the default ports that may already be taken on the dev server.
+
+1. Build the image
+
+   ```bash
+   docker compose build
+   ```
+
+2. Start Postgres on host port **5544** (maps to container 5432)
+
+   ```bash
+   docker compose up -d db
+   ```
+
+3. Bootstrap schema/seed data inside the container
+
+   ```bash
+   docker compose run --rm api python -m app.db.bootstrap
+   ```
+
+4. Launch the API/scheduler on host port **8111** (maps to container 8000)
+
+   ```bash
+   docker compose up api
+   ```
+
+Override the host port bindings by exporting `APP_PORT` or `DB_PORT` before running compose if you need different mappings:
+
+```bash
+APP_PORT=8125 DB_PORT=5555 docker compose up
+```
+
 ## Tests
 
 ```bash

@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    container_name: local-authority-api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      DATABASE_URL: postgresql+psycopg://app_user:app_password@db:5432/local_authority
+      API_KEY: "+change-me+"
+      AWS__SES_SENDER: no-reply@example.com
+      AWS__REGION: eu-west-1
+      OPENAI__API_KEY: test-key
+      CLOUDINARY__CLOUD_NAME: demo
+      CLOUDINARY__API_KEY: demo
+      CLOUDINARY__API_SECRET: demo
+    depends_on:
+      - db
+    ports:
+      - "8111:8000"
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    container_name: local-authority-db
+    environment:
+      POSTGRES_DB: local_authority
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_password
+    volumes:
+      - local-authority-pg:/var/lib/postgresql/data
+    ports:
+      - "5544:5432"
+    restart: unless-stopped
+
+volumes:
+  local-authority-pg:
