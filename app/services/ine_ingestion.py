@@ -19,12 +19,18 @@ class INEIngestionService:
         self.db = db
         self.client = client or INEClient()
 
-    def ingest_indicator(self, indicator_code: str) -> None:
+    def ingest_indicator(self, indicator_code: str, start_date: date | None = None, end_date: date | None = None) -> None:
         indicator = self.db.get(models.INEIndicator, indicator_code)
         if not indicator:
             raise ValueError(f"Indicator {indicator_code} missing from metadata")
 
         payloads = self.client.fetch_indicator(indicator_code)
+        if start_date or end_date:
+            payloads = [
+                payload
+                for payload in payloads
+                if self._within_range(self._parse_date(payload.period_start), start_date, end_date)
+            ]
         municipal_by_code = {
             municipality.ine_code: municipality
             for municipality in self.db.execute(select(models.Municipality)).scalars().all()
@@ -60,7 +66,13 @@ class INEIngestionService:
             else:
                 self.db.add(models.IndicatorValue(**attributes))
 
-        logger.info("ine_ingest_complete", indicator_code=indicator_code, rows=len(payloads))
+        logger.info(
+            "ine_ingest_complete",
+            indicator_code=indicator_code,
+            rows=len(payloads),
+            start_date=start_date.isoformat() if start_date else None,
+            end_date=end_date.isoformat() if end_date else None,
+        )
 
     @staticmethod
     def _parse_date(value: str | date | None) -> date:
@@ -77,3 +89,11 @@ class INEIngestionService:
         if isinstance(value, date):
             return value
         return date.fromisoformat(value)
+
+    @staticmethod
+    def _within_range(current: date, start: date | None, end: date | None) -> bool:
+        if start and current < start:
+            return False
+        if end and current > end:
+            return False
+        return True

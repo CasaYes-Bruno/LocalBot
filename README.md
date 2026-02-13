@@ -67,3 +67,13 @@ APP_PORT=8125 DB_PORT=5555 docker compose up
 ```bash
 pytest
 ```
+
+## Historical backfill
+
+The INE JSON API exposes indicator+municipality+period cubes (e.g. `json_indicador/pindica.jsp?op=2&varcd=0010042&Dim1=MUNICIPIO&Dim2=PERIODO&Dim4=T`), so we can hydrate the last five years of history in one pass. Use the helper script:
+
+```bash
+python -m app.scripts.backfill --years 5
+```
+
+Pass `--indicator CODE` (repeat flag) to limit to specific indicators.
